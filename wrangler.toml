@@ -1,0 +1,21 @@
+name = "tdprint-hub"            # ต้องตรงกับชื่อ Worker ใน Cloudflare
+main = "worker.js"
+compatibility_date = "2026-10-01"
+
+[vars]
+ALLOWED_ORIGINS = "https://poomum.github.io"   # เว็บที่อนุญาตให้เรียกใช้ ไม่มี / ต่อท้าย
+
+# ไม่ต้องใส่ id: Cloudflare สร้างฐานข้อมูลให้เองตอน deploy ครั้งแรก
+[[d1_databases]]
+binding = "DB"
+database_name = "tdprint-hub-db"
+
+[[kv_namespaces]]
+binding = "FILES"
+
+[observability]
+enabled = true
+
+# ลบของในถังขยะที่ครบ 30 วัน ทุกวันตีสาม (เวลาไทย)
+[triggers]
+crons = ["0 20 * * *"]

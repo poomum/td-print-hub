@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>TD Print</title>
+  <link rel="icon" href="data:," />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; media-src https://*.workers.dev; connect-src https://*.workers.dev; base-uri 'none'; form-action 'none'" />
+  <script src="config.js"></script>
+  <style>
+    :root { color-scheme: light; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, "Noto Sans Thai", "Sarabun", system-ui, sans-serif; background: #f6f8fb; color: #181c24; line-height: 1.65; }
+    .bar { height: 4px; background: linear-gradient(90deg, #ea4335, #fbbc04 33%, #34a853 66%, #1a73e8); }
+    main { max-width: 560px; margin: 0 auto; padding: 24px 16px 40px; }
+    .brand { font-size: 14px; color: #566070; }
+    h1 { font-size: 26px; line-height: 1.3; margin: 4px 0 14px; }
+    video { width: 100%; max-height: 72vh; border-radius: 14px; background: #000; display: block; }
+    #text { white-space: pre-line; margin: 18px 0; }
+    .btn { display: block; width: 100%; text-align: center; padding: 14px; border-radius: 12px; font: inherit; font-weight: 600; text-decoration: none; margin-top: 10px; background: #1a73e8; color: #fff; }
+    .btn.alt { background: #fff; color: #181c24; border: 1px solid #cbd2dc; }
+    .btn:focus-visible { outline: 3px solid #fbbc04; outline-offset: 2px; }
+    footer { font-size: 12px; color: #6a7382; margin-top: 28px; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="bar"></div>
+  <main>
+    <div class="brand">TD Print</div>
+    <h1 id="title">กำลังโหลด...</h1>
+    <video id="video" controls playsinline preload="metadata" hidden></video>
+    <div id="text"></div>
+    <a id="order" class="btn" target="_blank" rel="noopener" hidden>สนใจสั่งจอง</a>
+    <a id="manual" class="btn alt" target="_blank" rel="noopener" hidden>ดาวน์โหลดคู่มือ</a>
+    <footer>หน้านี้นับการเข้าชม การกดปุ่ม ช่วงคลิปที่ดู และประเทศ เพื่อปรับปรุงสินค้า ไม่เก็บชื่อ เบอร์ IP หรือคุกกี้</footer>
+  </main>
+  <script type="module">
+    const $ = (id) => document.getElementById(id);
+    const API = String(window.TDPRINT_API || '').trim().replace(/\/+$/, '');
+    const q = new URLSearchParams(location.search);
+    const p = q.get('p') || '', v = q.get('v') || '', preview = q.has('preview');
+    const visit = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join('');
+    const seen = new Set(), pauses = [], clicks = { play: 0, order: 0, manual: 0 };
+    let activeMs = 0, since = document.hidden ? 0 : Date.now(), ready = false;
+
+    function send() {
+      if (preview || !ready) return;
+      const now = Date.now();
+      if (since) { activeMs += now - since; since = document.hidden ? 0 : now; }
+      const len = Number.isFinite($('video').duration) ? Math.min(600, Math.ceil($('video').duration)) : 0;
+      const body = JSON.stringify({ id: visit, p, v, s: q.get('s') || 'direct', len, seen: Array.from({ length: len }, (_, i) => (seen.has(i) ? 1 : 0)).join(''), pauses, clicks, secs: Math.round(activeMs / 1000) });
+      fetch(`${API}/t`, { method: 'POST', body, keepalive: true, headers: { 'content-type': 'text/plain' } }).catch(() => {});
+    }
+
+    const video = $('video');
+    let lastSec = -1;
+    video.addEventListener('timeupdate', () => {
+      if (video.paused || video.seeking) return;
+      const s = Math.floor(video.currentTime);
+      // timeupdate มาไม่ครบทุกวินาที เติมช่องว่างสั้นๆ แต่ไม่นับช่วงที่กรอข้าม
+      for (let i = s - lastSec <= 3 && s > lastSec ? lastSec + 1 : s; i <= s; i++) seen.add(i);
+      lastSec = s;
+    });
+    video.addEventListener('seeking', () => { lastSec = -1; });
+    video.addEventListener('play', () => { clicks.play++; if (clicks.play === 1) send(); });
+    video.addEventListener('pause', () => {
+      if (video.ended || video.seeking || document.hidden) return;
+      if (pauses.length < 30) pauses.push(Math.floor(video.currentTime));
+      send();
+    });
+    video.addEventListener('ended', send);
+    for (const id of ['order', 'manual']) $(id).addEventListener('click', () => { clicks[id]++; send(); });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) send(); else since = Date.now(); });
+    addEventListener('pagehide', send);
+
+    try {
+      const res = await fetch(`${API}/public/page?p=${encodeURIComponent(p)}&v=${encodeURIComponent(v)}`);
+      if (!res.ok) throw 0;
+      const d = await res.json(), media = `${API}/media/${encodeURIComponent(p)}/${encodeURIComponent(v)}`;
+      document.title = `${d.title} · TD Print`;
+      $('title').textContent = d.title;
+      $('text').textContent = d.text;
+      if (d.video) { video.src = `${media}/video`; video.hidden = false; }
+      if (d.manual) { $('manual').href = `${media}/manual`; $('manual').hidden = false; }
+      if (/^https:\/\//.test(d.order)) { $('order').href = d.order; $('order').hidden = false; }
+      ready = true;
+      send();
+    } catch { $('title').textContent = 'ยังไม่เปิดให้ชมหน้านี้'; }
+  </script>
+</body>
+</html>
