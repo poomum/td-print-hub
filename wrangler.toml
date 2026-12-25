@@ -1,4 +1,4 @@
-name = "tdprint-hub"            # ต้องตรงกับชื่อ Worker ใน Cloudflare
+name = "td-print-hub"           # ต้องตรงกับชื่อ Worker ใน Cloudflare
 main = "worker.js"
 compatibility_date = "2026-10-01"
 

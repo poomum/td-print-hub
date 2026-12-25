@@ -16,9 +16,9 @@
 
 ## 2. Cloudflare
 1. dash.cloudflare.com > Workers & Pages > Create > Import a repository > เลือก `td-print-hub`
-2. ชื่อ Worker ต้องเป็น `tdprint-hub` · Deploy command: `npx wrangler deploy` · Deploy (ฐานข้อมูลสร้างให้เอง)
+2. ชื่อ Worker ต้องเป็น `td-print-hub` · Deploy command: `npx wrangler deploy` · Deploy (ฐานข้อมูลสร้างให้เอง)
 3. Worker > Settings > Variables and Secrets > เพิ่มแบบ **Secret** ชื่อ `SETUP_KEY` เป็นข้อความสุ่ม 16 ตัวขึ้นไป
-4. คัดลอกลิงก์ `https://tdprint-hub.….workers.dev` ไปใส่ใน `config.js` บน GitHub แล้ว Commit
+4. คัดลอกลิงก์ `https://td-print-hub.….workers.dev` ไปใส่ใน `config.js` บน GitHub แล้ว Commit
 5. เปิดหน้าเว็บ ใส่ `SETUP_KEY` แล้วตั้งรหัส Admin (รหัส Viewer สำหรับให้คนอื่นดูอย่างเดียว ไม่ใส่ก็ได้)
 6. ตั้งค่า > Import Backup เพื่อใส่ข้อมูลเดิม
 
